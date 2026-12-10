@@ -58,3 +58,36 @@ This visitor walks through the catalog. If it arrives at a group or control that
 
 # FlatteningStructuringVisitor
 This visitor unselects every group it visits and selects every control. Once the entire catalog has been visited, it uses FlatteningFilterNonSelectedVisitor (which uses FilterNonSelectedVisitor) to remove the groups from the catalog.
+
+# Chart
+This diagram roughly shows the flow of code. Traversing this tree in a DFS from left-to-right roughly shows the path the flow takes through the code.
+```mermaid
+flowchart TD
+    resolveProfile[ProfileResolver.java: resolveProfile] --> resolveImports[resolveImports]
+    resolveImports --> |for every import| resolveImport
+    resolveImport --> resolve
+    resolve[Import.class: resolve] --> CSVvC
+    CSVvC(ControlSelectionVisitor.java: visitCatalog)
+    resolve --> FNSVvC(FilterNonSelectedVisitor.java: visitCatalog)
+    resolveProfile --> handleReferences(handleReferences*)
+    resolveProfile --> handleMerge
+    handleMerge --> |AS_IS| NOP(do nothing)
+    handleMerge --> |STRUCTURE_FLAT| structureFlat
+    structureFlat --> newDocumentNodeItem(newDocumentNodeItem*)
+    structureFlat --> visitCatalog
+    visitCatalog[FlatteningStructureVisitor.java: visitCatalog] --> ACEVvC
+    ACEVvC[AbstractCatalogEntityVisitor.java: visitCatalog] --> ACEvC
+    ACEvC[AbstractCatalogVisitor.java: visitCatalog] --> ACEvGC
+    ACEvGC[visitGroupContainer] --> |for every child group| visitGroupItem
+    visitGroupItem --> ACEvGC
+    visitGroupItem --> |after visiting all child groups| visitGroupInternal
+    visitGroupInternal --> FSVvisitGroup(FlatteningStructureVisitor.java: visitGroup)
+    ACEvGC --> visitControlContainer
+    visitControlContainer[AbstractCatalogEntityVisitor.java: visitControlContainer] --> ACVvCC
+    ACVvCC[AbstractCatalogVisitor.java: visitControlContainer] --> |for every child control| ACVvCI
+    ACVvCI[visitControlItem] --> visitControlContainer
+    ACVvCI --> visitControlInternal
+    visitControlInternal[AbstractCatalogEntityVisitor.java: visitControlInternal] --> FSVvisitControl(FlatteningStructureVisitor.java: visitControl)
+    resolveProfile --> handleModify(handleModify*)
+
+```
